@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download, Search, Users, X } from 'lucide-react';
 import { StudentRecord } from '../types/admission';
 import * as XLSX from 'xlsx';
+import { Modal3D } from './Motion3D';
 
 interface DrillDownModalProps {
   isOpen: boolean;
@@ -19,8 +20,6 @@ export const DrillDownModal: React.FC<DrillDownModalProps> = ({
   students,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-
-  if (!isOpen) return null;
 
   const filtered = students.filter((s) => {
     const q = searchQuery.trim().toLowerCase();
@@ -60,13 +59,13 @@ export const DrillDownModal: React.FC<DrillDownModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="drilldown-modal-title"
+    <Modal3D
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="drilldown-modal-title"
+      maxWidthClass="max-w-6xl"
     >
-      <div className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+      <div className="flex max-h-[88vh] w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-6 py-4">
           <div className="flex items-center gap-3">
@@ -204,6 +203,6 @@ export const DrillDownModal: React.FC<DrillDownModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </Modal3D>
   );
 };

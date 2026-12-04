@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Calculator,
   CheckCircle2,
@@ -212,7 +213,7 @@ export const DepartmentPortalView: React.FC<DepartmentPortalViewProps> = ({
       </div>
 
       {/* SECTION A: Department Spreadsheet Table */}
-      <div className="rounded-lg border border-slate-200 bg-white">
+      <div className="card-3d-surface rounded-lg border border-slate-200/90 bg-white">
         {/* Table Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/70 px-4 py-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -221,35 +222,60 @@ export const DepartmentPortalView: React.FC<DepartmentPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => setListFilter('ALL')}
-                className={`rounded px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative rounded px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   listFilter === 'ALL'
-                    ? 'bg-white text-slate-900 shadow-2xs'
+                    ? 'text-slate-900'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                All ({branchStudents.length})
+                {listFilter === 'ALL' && (
+                  <motion.span
+                    layoutId={`deptListFilter-${department}`}
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-0 rounded bg-white shadow-2xs"
+                  />
+                )}
+                <span className="relative z-10">All ({branchStudents.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setListFilter('REGULAR')}
-                className={`rounded px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative rounded px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   listFilter === 'REGULAR'
-                    ? 'bg-white text-emerald-800 shadow-2xs'
+                    ? 'text-emerald-800'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Regular ({branchStudents.filter((s) => s.listType === 'REGULAR').length})
+                {listFilter === 'REGULAR' && (
+                  <motion.span
+                    layoutId={`deptListFilter-${department}`}
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-0 rounded bg-white shadow-2xs"
+                  />
+                )}
+                <span className="relative z-10">
+                  Regular ({branchStudents.filter((s) => s.listType === 'REGULAR').length})
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setListFilter('WL')}
-                className={`rounded px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative rounded px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   listFilter === 'WL'
-                    ? 'bg-white text-amber-800 shadow-2xs'
+                    ? 'text-amber-800'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {department} WL ({branchStudents.filter((s) => s.listType === 'WL').length})
+                {listFilter === 'WL' && (
+                  <motion.span
+                    layoutId={`deptListFilter-${department}`}
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-0 rounded bg-white shadow-2xs"
+                  />
+                )}
+                <span className="relative z-10">
+                  {department} WL ({branchStudents.filter((s) => s.listType === 'WL').length})
+                </span>
               </button>
             </div>
 
@@ -260,13 +286,20 @@ export const DepartmentPortalView: React.FC<DepartmentPortalViewProps> = ({
                   key={cat}
                   type="button"
                   onClick={() => setCategoryFilter(cat)}
-                  className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`relative rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     categoryFilter === cat
-                      ? 'bg-white text-slate-900 shadow-2xs'
+                      ? 'text-slate-900'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {cat === 'ALL' ? 'All Quotas' : cat}
+                  {categoryFilter === cat && (
+                    <motion.span
+                      layoutId={`deptCatFilter-${department}`}
+                      transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                      className="absolute inset-0 rounded bg-white shadow-2xs"
+                    />
+                  )}
+                  <span className="relative z-10">{cat === 'ALL' ? 'All Quotas' : cat}</span>
                 </button>
               ))}
             </div>

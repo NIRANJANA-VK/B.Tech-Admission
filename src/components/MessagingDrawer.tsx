@@ -5,6 +5,7 @@ import {
   AdminMessage,
   PortalId,
 } from '../types/admission';
+import { Drawer3D } from './Motion3D';
 
 interface MessagingDrawerProps {
   isOpen: boolean;
@@ -40,8 +41,6 @@ export const MessagingDrawer: React.FC<MessagingDrawerProps> = ({
   const [filterScope, setFilterScope] = useState<'RELEVANT' | 'ALL'>('ALL');
   const [error, setError] = useState('');
 
-  if (!isOpen) return null;
-
   const visibleMessages = messages.filter((m) => {
     if (filterScope === 'ALL') return true;
     return (
@@ -64,13 +63,12 @@ export const MessagingDrawer: React.FC<MessagingDrawerProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="messaging-drawer-title"
+    <Drawer3D
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="messaging-drawer-title"
     >
-      <div className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-2xl">
+      <div className="flex h-full w-full flex-col border-l border-slate-200 bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
           <div className="flex items-center gap-2.5">
@@ -273,6 +271,6 @@ export const MessagingDrawer: React.FC<MessagingDrawerProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </Drawer3D>
   );
 };

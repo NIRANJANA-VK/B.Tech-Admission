@@ -13,6 +13,7 @@ import {
   StudentRecord,
 } from '../types/admission';
 import { exportToExcelWorkbook } from '../utils/exportUtils';
+import { Modal3D } from './Motion3D';
 
 interface ArchiveSessionModalProps {
   isOpen: boolean;
@@ -50,8 +51,6 @@ export const ArchiveSessionModal: React.FC<ArchiveSessionModalProps> = ({
   const [autoDownloadBackup, setAutoDownloadBackup] = useState(true);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  if (!isOpen) return null;
-
   const handleExecuteArchive = (e: React.FormEvent) => {
     e.preventDefault();
     if (!confirmReset) return;
@@ -66,13 +65,13 @@ export const ArchiveSessionModal: React.FC<ArchiveSessionModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="archive-modal-title"
+    <Modal3D
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="archive-modal-title"
+      maxWidthClass="max-w-3xl"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
           <div className="flex items-center gap-3">
             <Archive className="h-5 w-5 text-[#1E3A8A]" />
@@ -300,6 +299,6 @@ export const ArchiveSessionModal: React.FC<ArchiveSessionModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </Modal3D>
   );
 };

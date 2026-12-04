@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Bar,
   BarChart,
@@ -146,7 +147,7 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
           <button
             type="button"
             onClick={onOpenArchiveModal}
-            className="flex items-center gap-1.5 rounded-md bg-[#1E3A8A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-900"
+            className="btn-3d flex items-center gap-1.5 rounded-md bg-[#1E3A8A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-900"
           >
             <Archive className="h-3.5 w-3.5" />
             <span>Export & Start New Session</span>
@@ -185,7 +186,7 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
 
       {/* SECTION 2: Cross-Department Category Bar Graph (Management vs. NRI across all 7 branches) */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-lg border border-slate-200 bg-white lg:col-span-7">
+        <div className="card-3d-surface rounded-lg border border-slate-200/90 bg-white lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-[#1E3A8A]" />
@@ -268,7 +269,7 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
         </div>
 
         {/* Cross-Department Category Drill-Down Table Matrix */}
-        <div className="rounded-lg border border-slate-200 bg-white lg:col-span-5">
+        <div className="card-3d-surface rounded-lg border border-slate-200/90 bg-white lg:col-span-5">
           <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
             <h3 className="font-display text-sm font-semibold text-slate-900">
               Cross-Department Quota Matrix (Click Count to Inspect)
@@ -349,7 +350,7 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
       </section>
 
       {/* SECTION 3: Dedicated Waiting List (WL) Tracker */}
-      <section className="rounded-lg border border-slate-200 bg-white">
+      <section className="card-3d-surface rounded-lg border border-slate-200/90 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/70 px-6 py-4">
           <div className="flex items-center gap-2.5">
             <Clock className="h-5 w-5 text-amber-700" />
@@ -415,11 +416,13 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
             {/* Quick Clickable WL Count Grid */}
             <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7">
               {wlTrackerData.map((row) => (
-                <button
+                <motion.button
                   key={row.department}
                   type="button"
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => handleWlBarClick(row.department)}
-                  className="flex flex-col items-center rounded border border-slate-200 bg-slate-50 p-2 text-center transition-colors hover:border-amber-500 hover:bg-amber-50/50"
+                  className="flex flex-col items-center rounded border border-slate-200 bg-slate-50 p-2 text-center shadow-[0_2px_0_0_rgba(203,213,225,0.6)] transition-colors hover:border-amber-500 hover:bg-amber-50/60"
                 >
                   <span className="font-mono text-[11px] font-semibold text-slate-700">
                     {row.department} WL
@@ -427,7 +430,7 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
                   <span className="mt-0.5 font-mono text-sm font-bold text-amber-800 tabular-nums">
                     {row.wlCount}
                   </span>
-                </button>
+                </motion.button>
               ))}
             </div>
           </div>
@@ -442,89 +445,105 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
                     key={row.department}
                     type="button"
                     onClick={() => setSelectedWlTab(row.department)}
-                    className={`border-b-2 px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    className={`relative px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       isSelected
-                        ? 'border-amber-600 bg-white text-amber-900'
-                        : 'border-transparent text-slate-600 hover:text-slate-900'
+                        ? 'bg-white text-amber-900'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <span className="font-mono">{row.department} WL</span>
                     <span className="ml-1 font-mono text-[11px] font-normal text-slate-500">
                       ({row.wlCount})
                     </span>
+                    {isSelected && (
+                      <motion.span
+                        layoutId="wlActiveTabUnderline"
+                        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                        className="absolute inset-x-0 bottom-0 h-0.5 bg-amber-600"
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex-1 p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <div>
-                  <h3 className="font-display text-sm font-semibold text-slate-900">
-                    {selectedWlTab} WL — Waiting List Candidates ({activeWlRow.wlCount})
-                  </h3>
-                  <p className="text-xs text-slate-500">{activeWlRow.departmentName}</p>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={selectedWlTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18 }}
+                className="flex-1 p-5"
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <div>
+                    <h3 className="font-display text-sm font-semibold text-slate-900">
+                      {selectedWlTab} WL — Waiting List Candidates ({activeWlRow.wlCount})
+                    </h3>
+                    <p className="text-xs text-slate-500">{activeWlRow.departmentName}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleWlBarClick(selectedWlTab)}
+                    className="rounded border border-amber-300 bg-amber-50/70 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                  >
+                    Open Full {selectedWlTab} WL Modal
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleWlBarClick(selectedWlTab)}
-                  className="rounded border border-amber-300 bg-amber-50/70 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
-                >
-                  Open Full {selectedWlTab} WL Modal
-                </button>
-              </div>
 
-              {activeWlRow.students.length === 0 ? (
-                <div className="rounded border border-slate-200 bg-slate-50 py-8 text-center text-xs text-slate-500">
-                  No waiting list candidates currently recorded in {selectedWlTab} WL.
-                </div>
-              ) : (
-                <div className="overflow-x-auto rounded border border-slate-200">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                        <th className="px-3 py-2 font-semibold">WL #</th>
-                        <th className="px-3 py-2 font-semibold">Name of Student</th>
-                        <th className="px-3 py-2 font-semibold">Phone</th>
-                        <th className="px-3 py-2 font-semibold">Category</th>
-                        <th className="px-3 py-2 text-right font-semibold">PCM (/300)</th>
-                        <th className="px-3 py-2 text-right font-semibold">+2 (%)</th>
-                        <th className="px-3 py-2 text-right font-semibold">KEAM Rank</th>
-                        <th className="px-3 py-2 font-semibold">Remarks</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
-                      {activeWlRow.students.map((stu, idx) => (
-                        <tr key={stu.id} className="hover:bg-amber-50/30">
-                          <td className="px-3 py-2 font-mono font-semibold text-amber-800 tabular-nums">
-                            WL #{idx + 1}
-                          </td>
-                          <td className="px-3 py-2 font-medium text-slate-900">{stu.name}</td>
-                          <td className="px-3 py-2 font-mono text-slate-600 tabular-nums">
-                            {stu.phone}
-                          </td>
-                          <td className="px-3 py-2 font-medium text-slate-800">{stu.category}</td>
-                          <td className="px-3 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                            {stu.totalMarks !== null ? stu.totalMarks : 'Vacant'}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono text-[#1E3A8A] tabular-nums">
-                            {stu.plusTwoPercent !== null
-                              ? `${stu.plusTwoPercent.toFixed(1)}%`
-                              : 'Vacant'}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                            {stu.keamRank !== null ? `#${stu.keamRank}` : 'Vacant'}
-                          </td>
-                          <td className="max-w-[180px] truncate px-3 py-2 text-slate-500">
-                            {stu.remarks || 'Vacant'}
-                          </td>
+                {activeWlRow.students.length === 0 ? (
+                  <div className="rounded border border-slate-200 bg-slate-50 py-8 text-center text-xs text-slate-500">
+                    No waiting list candidates currently recorded in {selectedWlTab} WL.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded border border-slate-200">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                          <th className="px-3 py-2 font-semibold">WL #</th>
+                          <th className="px-3 py-2 font-semibold">Name of Student</th>
+                          <th className="px-3 py-2 font-semibold">Phone</th>
+                          <th className="px-3 py-2 font-semibold">Category</th>
+                          <th className="px-3 py-2 text-right font-semibold">PCM (/300)</th>
+                          <th className="px-3 py-2 text-right font-semibold">+2 (%)</th>
+                          <th className="px-3 py-2 text-right font-semibold">KEAM Rank</th>
+                          <th className="px-3 py-2 font-semibold">Remarks</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 bg-white">
+                        {activeWlRow.students.map((stu, idx) => (
+                          <tr key={stu.id} className="hover:bg-amber-50/30">
+                            <td className="px-3 py-2 font-mono font-semibold text-amber-800 tabular-nums">
+                              WL #{idx + 1}
+                            </td>
+                            <td className="px-3 py-2 font-medium text-slate-900">{stu.name}</td>
+                            <td className="px-3 py-2 font-mono text-slate-600 tabular-nums">
+                              {stu.phone}
+                            </td>
+                            <td className="px-3 py-2 font-medium text-slate-800">{stu.category}</td>
+                            <td className="px-3 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                              {stu.totalMarks !== null ? stu.totalMarks : 'Vacant'}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono text-[#1E3A8A] tabular-nums">
+                              {stu.plusTwoPercent !== null
+                                ? `${stu.plusTwoPercent.toFixed(1)}%`
+                                : 'Vacant'}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                              {stu.keamRank !== null ? `#${stu.keamRank}` : 'Vacant'}
+                            </td>
+                            <td className="max-w-[180px] truncate px-3 py-2 text-slate-500">
+                              {stu.remarks || 'Vacant'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </section>
@@ -546,79 +565,103 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
 
           {/* Quick Jump / Tab Navigation across all 7 Departments + Show All 7 */}
           <div className="flex flex-wrap items-center gap-1 rounded-md border border-slate-200 bg-slate-100 p-1">
-            {DEPARTMENTS.map((dept) => (
-              <button
-                key={dept.code}
-                type="button"
-                onClick={() => setDeptSectionMode(dept.code)}
-                className={`rounded px-3 py-1.5 font-mono text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  deptSectionMode === dept.code
-                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : 'text-slate-700 hover:bg-white'
-                }`}
-              >
-                {dept.code}
-              </button>
-            ))}
+            {DEPARTMENTS.map((dept) => {
+              const isActive = deptSectionMode === dept.code;
+              return (
+                <button
+                  key={dept.code}
+                  type="button"
+                  onClick={() => setDeptSectionMode(dept.code)}
+                  className={`relative rounded px-3 py-1.5 font-mono text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    isActive ? 'text-white' : 'text-slate-700 hover:bg-white/70'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="deptSectionPill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                      className="absolute inset-0 rounded bg-[#1E3A8A] shadow-2xs"
+                    />
+                  )}
+                  <span className="relative z-10">{dept.code}</span>
+                </button>
+              );
+            })}
             <button
               type="button"
               onClick={() => setDeptSectionMode('ALL')}
-              className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                deptSectionMode === 'ALL'
-                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                  : 'text-slate-700 hover:bg-white'
+              className={`relative rounded px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                deptSectionMode === 'ALL' ? 'text-white' : 'text-slate-700 hover:bg-white/70'
               }`}
             >
-              Show All 7 Stacked
+              {deptSectionMode === 'ALL' && (
+                <motion.span
+                  layoutId="deptSectionPill"
+                  transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                  className="absolute inset-0 rounded bg-[#1E3A8A] shadow-2xs"
+                />
+              )}
+              <span className="relative z-10">Show All 7 Stacked</span>
             </button>
           </div>
         </div>
 
-        {(deptSectionMode === 'ALL'
-          ? DEPARTMENTS
-          : DEPARTMENTS.filter((d) => d.code === deptSectionMode)
-        ).map((dept) => {
-          const deptStudents = filterStudentsByBranch(students, dept.code);
-          return (
-            <div
-              key={dept.code}
-              className="rounded-lg border border-slate-200 bg-slate-50/50 p-5"
-            >
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-base font-bold text-[#1E3A8A]">
-                      {dept.code}
-                    </span>
-                    <span className="text-slate-300">·</span>
-                    <h3 className="font-display text-base font-bold text-slate-900">
-                      {dept.name} — Department Analytics Report
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    Sanctioned Intake: {dept.sanctionedIntake} · Active Records: {deptStudents.length}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigateToPortal(dept.code)}
-                  className="flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={deptSectionMode}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22 }}
+            className="space-y-6"
+          >
+            {(deptSectionMode === 'ALL'
+              ? DEPARTMENTS
+              : DEPARTMENTS.filter((d) => d.code === deptSectionMode)
+            ).map((dept) => {
+              const deptStudents = filterStudentsByBranch(students, dept.code);
+              return (
+                <div
+                  key={dept.code}
+                  className="card-3d-surface rounded-lg border border-slate-200/90 bg-slate-50/60 p-5"
                 >
-                  <span>Open {dept.code} Spreadsheet Portal</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-base font-bold text-[#1E3A8A]">
+                          {dept.code}
+                        </span>
+                        <span className="text-slate-300">·</span>
+                        <h3 className="font-display text-base font-bold text-slate-900">
+                          {dept.name} — Department Analytics Report
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Sanctioned Intake: {dept.sanctionedIntake} · Active Records: {deptStudents.length}
+                      </p>
+                    </div>
 
-              <DepartmentAnalyticsPanel
-                scopeTitle={`${dept.code} (${dept.shortName})`}
-                scopeSubtitle={dept.name}
-                students={deptStudents}
-                onDrillDownCategory={handleDrillDownCategory}
-              />
-            </div>
-          );
-        })}
+                    <button
+                      type="button"
+                      onClick={() => onNavigateToPortal(dept.code)}
+                      className="flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <span>Open {dept.code} Spreadsheet Portal</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <DepartmentAnalyticsPanel
+                    scopeTitle={`${dept.code} (${dept.shortName})`}
+                    scopeSubtitle={dept.name}
+                    students={deptStudents}
+                    onDrillDownCategory={handleDrillDownCategory}
+                  />
+                </div>
+              );
+            })}
+          </motion.div>
+        </AnimatePresence>
       </section>
     </div>
   );
