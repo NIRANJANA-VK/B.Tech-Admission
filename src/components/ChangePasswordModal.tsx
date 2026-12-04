@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, KeyRound, Lock, X } from 'lucide-react';
 import { PortalCredential, PortalId } from '../types/admission';
 import { hashPassword, verifyPassword } from '../data/seedData';
+import { Modal3D } from './Motion3D';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -25,8 +26,6 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-
-  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,13 +61,13 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="change-password-title"
+    <Modal3D
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="change-password-title"
+      maxWidthClass="max-w-md"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+      <div className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <KeyRound className="h-4 w-4 text-[#1E3A8A]" />
@@ -186,6 +185,6 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </Modal3D>
   );
 };

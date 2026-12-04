@@ -48,3 +48,91 @@ input[type="number"].spreadsheet-num::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* 3D Perspective & Spatial Depth Utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.card-3d-surface {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 10px 26px -14px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.card-3d-surface:hover {
+  box-shadow:
+    0 4px 10px rgba(15, 23, 42, 0.06),
+    0 18px 36px -14px rgba(30, 58, 138, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.btn-3d {
+  box-shadow:
+    0 3px 0 0 rgba(15, 23, 42, 0.2),
+    0 8px 16px -6px rgba(30, 58, 138, 0.32);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease;
+}
+
+.btn-3d:hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 4px 0 0 rgba(15, 23, 42, 0.22),
+    0 12px 22px -6px rgba(30, 58, 138, 0.4);
+}
+
+.btn-3d:active {
+  transform: translateY(1.5px);
+  box-shadow:
+    0 1px 0 0 rgba(15, 23, 42, 0.2),
+    0 4px 10px -4px rgba(30, 58, 138, 0.25);
+}
+
+.ambient-3d-grid {
+  background-image:
+    linear-gradient(to right, rgba(30, 58, 138, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 58, 138, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse 85% 70% at 50% 0%, #000 35%, transparent 100%);
+  transform: perspective(900px) rotateX(22deg) scale(1.12);
+  transform-origin: top center;
+}
+
+@keyframes float3d {
+  0%, 100% {
+    transform: translateY(0px) rotateX(0deg) rotateY(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotateX(4deg) rotateY(-5deg);
+  }
+}
+
+.animate-float-3d {
+  animation: float3d 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-3d {
+    animation: none;
+  }
+  .btn-3d:hover,
+  .btn-3d:active {
+    transform: none;
+  }
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import {
   Bar,
   BarChart,
@@ -12,6 +13,7 @@ import {
 import { ArrowDownRight, ArrowUpRight, Award, BarChart3, MousePointerClick, Trophy } from 'lucide-react';
 import { AdmissionCategory, StudentRecord } from '../types/admission';
 import { computeDepartmentAnalytics } from '../utils/analytics';
+import { AnimatedCounter, TiltCard3D } from './Motion3D';
 
 interface DepartmentAnalyticsPanelProps {
   scopeTitle: string;
@@ -40,92 +42,131 @@ export const DepartmentAnalyticsPanel: React.FC<DepartmentAnalyticsPanelProps> =
 
   return (
     <div className="space-y-6">
-      {/* 5. Comprehensive Student Efficiency Metrics (KPI Row) */}
+      {/* 5. Comprehensive Student Efficiency Metrics (3D Interactive KPI Row) */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="text-xs font-medium text-slate-500">Total Synced from Admission</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-            {report.totalStudents}
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 font-mono text-xs text-slate-600 tabular-nums">
-            <span className="text-emerald-700">{report.regularCount} Reg</span>
-            <span>·</span>
-            <span className="text-amber-700">{report.wlCount} WL</span>
-            <span>·</span>
-            <span className="text-slate-500">{report.academicVacantCount} Vacant</span>
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0 }}
+        >
+          <TiltCard3D className="card-3d-surface h-full overflow-hidden rounded-lg border border-slate-200/90 bg-white p-4">
+            <div className="mb-2 h-1 w-10 rounded-full bg-gradient-to-r from-[#1E3A8A] to-blue-400" />
+            <div className="text-xs font-medium text-slate-500">Total Synced from Admission</div>
+            <div className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <AnimatedCounter value={report.totalStudents} />
+            </div>
+            <div className="mt-1 flex items-center gap-1.5 font-mono text-xs text-slate-600 tabular-nums">
+              <span className="text-emerald-700">{report.regularCount} Reg</span>
+              <span>·</span>
+              <span className="text-amber-700">{report.wlCount} WL</span>
+              <span>·</span>
+              <span className="text-slate-500">{report.academicVacantCount} Vacant</span>
+            </div>
+          </TiltCard3D>
+        </motion.div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="text-xs font-medium text-slate-500">Average PCM Marks</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-            {report.pcmAnalysis.top7Scorers.length > 0 ? (
-              <>
-                {report.avgPcmMarks}
-                <span className="text-sm font-normal text-slate-400"> / 300</span>
-              </>
-            ) : (
-              <span className="text-base font-medium text-slate-400">Vacant</span>
-            )}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            {report.pcmAnalysis.top7Scorers.length > 0
-              ? 'Physics + Chemistry + Maths mean'
-              : 'Awaiting Dept Admin entry'}
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.05 }}
+        >
+          <TiltCard3D className="card-3d-surface h-full overflow-hidden rounded-lg border border-slate-200/90 bg-white p-4">
+            <div className="mb-2 h-1 w-10 rounded-full bg-gradient-to-r from-indigo-600 to-cyan-400" />
+            <div className="text-xs font-medium text-slate-500">Average PCM Marks</div>
+            <div className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              {report.pcmAnalysis.top7Scorers.length > 0 ? (
+                <>
+                  <AnimatedCounter value={report.avgPcmMarks} decimals={1} />
+                  <span className="text-sm font-normal text-slate-400"> / 300</span>
+                </>
+              ) : (
+                <span className="text-base font-medium text-slate-400">Vacant</span>
+              )}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {report.pcmAnalysis.top7Scorers.length > 0
+                ? 'Physics + Chemistry + Maths mean'
+                : 'Awaiting Dept Admin entry'}
+            </div>
+          </TiltCard3D>
+        </motion.div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="text-xs font-medium text-slate-500">Average Plus Two (%)</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-[#1E3A8A] tabular-nums">
-            {report.plusTwoAnalysis.highPerformers.length > 0 ? (
-              `${report.avgPlusTwoPercent}%`
-            ) : (
-              <span className="text-base font-medium text-slate-400">Vacant</span>
-            )}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">
-            {report.plusTwoAnalysis.highPerformers.length === 0
-              ? 'Awaiting Dept Admin entry'
-              : report.plusTwoAnalysis.isFallbackTop5
-              ? '0 above 90% (Top 5 fallback active)'
-              : `${report.plusTwoAnalysis.highPerformers.length} students > 90%`}
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.1 }}
+        >
+          <TiltCard3D className="card-3d-surface h-full overflow-hidden rounded-lg border border-slate-200/90 bg-white p-4">
+            <div className="mb-2 h-1 w-10 rounded-full bg-gradient-to-r from-emerald-600 to-teal-400" />
+            <div className="text-xs font-medium text-slate-500">Average Plus Two (%)</div>
+            <div className="mt-1.5 font-mono text-2xl font-bold text-[#1E3A8A] tabular-nums">
+              {report.plusTwoAnalysis.highPerformers.length > 0 ? (
+                <AnimatedCounter value={report.avgPlusTwoPercent} decimals={1} suffix="%" />
+              ) : (
+                <span className="text-base font-medium text-slate-400">Vacant</span>
+              )}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {report.plusTwoAnalysis.highPerformers.length === 0
+                ? 'Awaiting Dept Admin entry'
+                : report.plusTwoAnalysis.isFallbackTop5
+                ? '0 above 90% (Top 5 fallback active)'
+                : `${report.plusTwoAnalysis.highPerformers.length} students > 90%`}
+            </div>
+          </TiltCard3D>
+        </motion.div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="text-xs font-medium text-slate-500">Best KEAM Rank</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-            {report.bestKeamRank ? (
-              `#${report.bestKeamRank}`
-            ) : (
-              <span className="text-base font-medium text-slate-400">Vacant</span>
-            )}
-          </div>
-          <div className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
-            {report.bestKeamRank ? `Avg KEAM Score: ${report.avgKeamScore}` : 'Awaiting KEAM entry'}
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.15 }}
+        >
+          <TiltCard3D className="card-3d-surface h-full overflow-hidden rounded-lg border border-slate-200/90 bg-white p-4">
+            <div className="mb-2 h-1 w-10 rounded-full bg-gradient-to-r from-amber-500 to-orange-400" />
+            <div className="text-xs font-medium text-slate-500">Best KEAM Rank</div>
+            <div className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              {report.bestKeamRank ? (
+                <AnimatedCounter value={report.bestKeamRank} prefix="#" />
+              ) : (
+                <span className="text-base font-medium text-slate-400">Vacant</span>
+              )}
+            </div>
+            <div className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
+              {report.bestKeamRank ? `Avg KEAM Score: ${report.avgKeamScore}` : 'Awaiting KEAM entry'}
+            </div>
+          </TiltCard3D>
+        </motion.div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="text-xs font-medium text-slate-500">Management + NRI Total</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-            {report.categoryComparison.totalManagementAndNri}
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 font-mono text-xs text-slate-600 tabular-nums">
-            <span>Mgmt: {report.categoryComparison.managementCount}</span>
-            <span>·</span>
-            <span>NRI: {report.categoryComparison.nriCount}</span>
-            <span>·</span>
-            <span>Merit: {report.categoryComparison.meritCount}</span>
-          </div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.2 }}
+          className="col-span-2 lg:col-span-1"
+        >
+          <TiltCard3D
+            glowColor="rgba(13, 148, 136, 0.16)"
+            className="card-3d-surface h-full overflow-hidden rounded-lg border border-slate-200/90 bg-white p-4"
+          >
+            <div className="mb-2 h-1 w-10 rounded-full bg-gradient-to-r from-[#1E3A8A] to-teal-500" />
+            <div className="text-xs font-medium text-slate-500">Management + NRI Total</div>
+            <div className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <AnimatedCounter value={report.categoryComparison.totalManagementAndNri} />
+            </div>
+            <div className="mt-1 flex items-center gap-1.5 font-mono text-xs text-slate-600 tabular-nums">
+              <span>Mgmt: {report.categoryComparison.managementCount}</span>
+              <span>·</span>
+              <span>NRI: {report.categoryComparison.nriCount}</span>
+              <span>·</span>
+              <span>Merit: {report.categoryComparison.meritCount}</span>
+            </div>
+          </TiltCard3D>
+        </motion.div>
       </div>
 
       {/* Row 2: Plus Two (%) Performance + PCM Total Marks Analysis (Top 7 & Lowest) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* 1. Plus Two (%) Performance Card */}
-        <div className="flex flex-col rounded-lg border border-slate-200 bg-white">
+        <div className="card-3d-surface flex flex-col rounded-lg border border-slate-200/90 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
             <div>
               <h3 className="font-display text-sm font-semibold text-slate-900">
@@ -248,7 +289,7 @@ export const DepartmentAnalyticsPanel: React.FC<DepartmentAnalyticsPanelProps> =
         </div>
 
         {/* 2. PCM Total Marks Analysis (Physics + Chemistry + Maths) */}
-        <div className="flex flex-col rounded-lg border border-slate-200 bg-white">
+        <div className="card-3d-surface flex flex-col rounded-lg border border-slate-200/90 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
             <div>
               <h3 className="font-display text-sm font-semibold text-slate-900">
@@ -363,7 +404,7 @@ export const DepartmentAnalyticsPanel: React.FC<DepartmentAnalyticsPanelProps> =
       {/* Row 3: 3. Top KEAM Ranks + 4. Interactive Category Bar Graph (Management vs. NRI) + 5. Board/KEAM Efficiency */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* 3. Top KEAM Ranks (Ascending Order - Best Rank First) */}
-        <div className="rounded-lg border border-slate-200 bg-white lg:col-span-5">
+        <div className="card-3d-surface rounded-lg border border-slate-200/90 bg-white lg:col-span-5">
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
             <div className="flex items-center gap-2">
               <Award className="h-4 w-4 text-[#1E3A8A]" />
@@ -420,7 +461,7 @@ export const DepartmentAnalyticsPanel: React.FC<DepartmentAnalyticsPanelProps> =
         </div>
 
         {/* 4. Interactive Category Bar Graph (Management vs. NRI with Click-to-Drill-Down) */}
-        <div className="rounded-lg border border-slate-200 bg-white lg:col-span-4">
+        <div className="card-3d-surface rounded-lg border border-slate-200/90 bg-white lg:col-span-4">
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-[#1E3A8A]" />
@@ -486,10 +527,12 @@ export const DepartmentAnalyticsPanel: React.FC<DepartmentAnalyticsPanelProps> =
 
             {/* Interactive Drill-Down Count Buttons */}
             <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => handleCategoryClick('Management')}
-                className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition-colors hover:border-[#1E3A8A] hover:bg-blue-50/40"
+                className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs shadow-[0_2px_0_0_rgba(203,213,225,0.65)] transition-colors hover:border-[#1E3A8A] hover:bg-blue-50/40"
               >
                 <div>
                   <div className="font-semibold text-slate-900">Management</div>
@@ -498,12 +541,14 @@ export const DepartmentAnalyticsPanel: React.FC<DepartmentAnalyticsPanelProps> =
                 <span className="font-mono text-base font-bold text-[#1E3A8A] tabular-nums">
                   {report.categoryComparison.managementCount}
                 </span>
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => handleCategoryClick('NRI')}
-                className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition-colors hover:border-teal-700 hover:bg-teal-50/40"
+                className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs shadow-[0_2px_0_0_rgba(203,213,225,0.65)] transition-colors hover:border-teal-700 hover:bg-teal-50/40"
               >
                 <div>
                   <div className="font-semibold text-slate-900">NRI Quota</div>
@@ -512,13 +557,13 @@ export const DepartmentAnalyticsPanel: React.FC<DepartmentAnalyticsPanelProps> =
                 <span className="font-mono text-base font-bold text-teal-700 tabular-nums">
                   {report.categoryComparison.nriCount}
                 </span>
-              </button>
+              </motion.button>
             </div>
           </div>
         </div>
 
         {/* 5. Board Distribution & KEAM Score Distribution */}
-        <div className="rounded-lg border border-slate-200 bg-white lg:col-span-3">
+        <div className="card-3d-surface rounded-lg border border-slate-200/90 bg-white lg:col-span-3">
           <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
             <h3 className="font-display text-sm font-semibold text-slate-900">
               5. Board &amp; KEAM Efficiency
@@ -541,9 +586,11 @@ export const DepartmentAnalyticsPanel: React.FC<DepartmentAnalyticsPanelProps> =
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full bg-[#1E3A8A]"
-                        style={{ width: `${Math.min(100, b.percentage)}%` }}
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.min(100, b.percentage)}%` }}
+                        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                        className="h-full rounded-full bg-gradient-to-r from-[#1E3A8A] to-blue-500"
                       />
                     </div>
                   </div>

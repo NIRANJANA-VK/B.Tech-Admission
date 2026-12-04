@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,6 +21,7 @@ import {
 } from '../types/admission';
 import { filterStudentsByBranch } from '../utils/analytics';
 import { exportToExcelWorkbook, exportToPdfReport } from '../utils/exportUtils';
+import { Modal3D } from './Motion3D';
 
 interface AdmissionPortalViewProps {
   institution: InstitutionWorkspace;
@@ -146,7 +148,7 @@ export const AdmissionPortalView: React.FC<AdmissionPortalViewProps> = ({
       </div>
 
       {/* 7 Main Department Tabs */}
-      <div className="rounded-lg border border-slate-200 bg-white">
+      <div className="card-3d-surface rounded-lg border border-slate-200/90 bg-white">
         <div className="flex items-center overflow-x-auto border-b border-slate-200 bg-slate-50/80 px-2 pt-2">
           {DEPARTMENTS.map((dept) => {
             const deptRegCount = filterStudentsByBranch(students, dept.code, 'REGULAR').length;
@@ -157,16 +159,23 @@ export const AdmissionPortalView: React.FC<AdmissionPortalViewProps> = ({
                 key={dept.code}
                 type="button"
                 onClick={() => setActiveDept(dept.code)}
-                className={`flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   isSelected
-                    ? 'border-[#1E3A8A] bg-white text-[#1E3A8A]'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-[#1E3A8A]'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <span className="font-mono">{dept.code}</span>
                 <span className="font-mono text-[11px] font-normal text-slate-500 tabular-nums">
                   ({deptRegCount} Reg · {deptWlCount} WL)
                 </span>
+                {isSelected && (
+                  <motion.span
+                    layoutId="admissionDeptUnderline"
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1E3A8A]"
+                  />
+                )}
               </button>
             );
           })}
@@ -179,24 +188,42 @@ export const AdmissionPortalView: React.FC<AdmissionPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveListType('REGULAR')}
-                className={`rounded px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative rounded px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   activeListType === 'REGULAR'
-                    ? 'bg-white text-slate-900 shadow-2xs'
+                    ? 'text-slate-900'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {activeDept} (Regular List · {filterStudentsByBranch(students, activeDept, 'REGULAR').length})
+                {activeListType === 'REGULAR' && (
+                  <motion.span
+                    layoutId="admissionListToggle"
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-0 rounded bg-white shadow-2xs"
+                  />
+                )}
+                <span className="relative z-10">
+                  {activeDept} (Regular List · {filterStudentsByBranch(students, activeDept, 'REGULAR').length})
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveListType('WL')}
-                className={`rounded px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative rounded px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   activeListType === 'WL'
-                    ? 'bg-white text-amber-800 shadow-2xs'
+                    ? 'text-amber-800'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {activeDept} WL (Waiting List · {filterStudentsByBranch(students, activeDept, 'WL').length})
+                {activeListType === 'WL' && (
+                  <motion.span
+                    layoutId="admissionListToggle"
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-0 rounded bg-white shadow-2xs"
+                  />
+                )}
+                <span className="relative z-10">
+                  {activeDept} WL (Waiting List · {filterStudentsByBranch(students, activeDept, 'WL').length})
+                </span>
               </button>
             </div>
 
@@ -256,7 +283,7 @@ export const AdmissionPortalView: React.FC<AdmissionPortalViewProps> = ({
             </select>
             <button
               type="submit"
-              className="flex items-center gap-1.5 rounded-md bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-900 whitespace-nowrap shrink-0"
+              className="btn-3d flex items-center gap-1.5 rounded-md bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-900 whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add & Auto-Sync</span>
@@ -434,14 +461,14 @@ export const AdmissionPortalView: React.FC<AdmissionPortalViewProps> = ({
       </div>
 
       {/* Delete Confirmation Modal */}
-      {studentPendingDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-confirm-title"
-        >
-          <div className="w-full max-w-md overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+      <Modal3D
+        isOpen={Boolean(studentPendingDelete)}
+        onClose={() => setStudentPendingDelete(null)}
+        labelledBy="delete-confirm-title"
+        maxWidthClass="max-w-md"
+      >
+        {studentPendingDelete && (
+          <div className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center gap-3 border-b border-slate-200 bg-red-50/60 px-5 py-4">
               <AlertTriangle className="h-5 w-5 text-red-600" />
               <h2 id="delete-confirm-title" className="text-sm font-semibold text-slate-900">
@@ -485,8 +512,8 @@ export const AdmissionPortalView: React.FC<AdmissionPortalViewProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal3D>
     </div>
   );
 };

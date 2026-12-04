@@ -7,6 +7,7 @@ import {
   PortalId,
 } from '../types/admission';
 import { hashPassword } from '../data/seedData';
+import { Modal3D } from './Motion3D';
 
 interface InstitutionSetupModalProps {
   isOpen: boolean;
@@ -48,8 +49,6 @@ export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
     return map;
   });
   const [error, setError] = useState('');
-
-  if (!isOpen) return null;
 
   const handleApplyMasterPassword = (pw: string) => {
     setMasterPassword(pw);
@@ -107,13 +106,13 @@ export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="institution-modal-title"
+    <Modal3D
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="institution-modal-title"
+      maxWidthClass="max-w-3xl"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
           <div className="flex items-center gap-3">
@@ -422,6 +421,6 @@ export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </Modal3D>
   );
 };

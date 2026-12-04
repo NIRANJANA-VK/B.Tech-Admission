@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Copy, Database, Download, X } from 'lucide-react';
 import { SUPABASE_POSTGRES_SCHEMA_SQL } from '../data/supabaseSchema';
+import { Modal3D } from './Motion3D';
 
 interface SupabaseSchemaModalProps {
   isOpen: boolean;
@@ -12,8 +13,6 @@ export const SupabaseSchemaModal: React.FC<SupabaseSchemaModalProps> = ({
   onClose,
 }) => {
   const [copied, setCopied] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(SUPABASE_POSTGRES_SCHEMA_SQL);
@@ -32,13 +31,13 @@ export const SupabaseSchemaModal: React.FC<SupabaseSchemaModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="supabase-schema-title"
+    <Modal3D
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="supabase-schema-title"
+      maxWidthClass="max-w-4xl"
     >
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-6 py-4">
           <div className="flex items-center gap-3">
             <Database className="h-5 w-5 text-[#1E3A8A]" />
@@ -104,6 +103,6 @@ export const SupabaseSchemaModal: React.FC<SupabaseSchemaModalProps> = ({
           </pre>
         </div>
       </div>
-    </div>
+    </Modal3D>
   );
 };
