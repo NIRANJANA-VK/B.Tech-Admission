@@ -1,16 +1,22 @@
 import React, { useState } from 'react';
 import { Check, Copy, Database, Download, X } from 'lucide-react';
 import { SUPABASE_POSTGRES_SCHEMA_SQL } from '../data/supabaseSchema';
+import { configuredSupabaseUrl } from '../lib/supabase';
+import type { SupabaseConnectionStatus } from '../App';
 import { Modal3D } from './Motion3D';
 
 interface SupabaseSchemaModalProps {
   isOpen: boolean;
   onClose: () => void;
+  supabaseStatus?: SupabaseConnectionStatus;
+  supabaseError?: string;
 }
 
 export const SupabaseSchemaModal: React.FC<SupabaseSchemaModalProps> = ({
   isOpen,
   onClose,
+  supabaseStatus = 'unconfigured',
+  supabaseError = '',
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -46,7 +52,9 @@ export const SupabaseSchemaModal: React.FC<SupabaseSchemaModalProps> = ({
                 Supabase PostgreSQL Schema, RLS Policies & Realtime Configuration
               </h2>
               <p className="text-xs text-slate-500">
-                Frontend currently runs with realistic in-memory sample data ready for Supabase database integration
+                {supabaseStatus === 'connected'
+                  ? `Connected to ${configuredSupabaseUrl || 'Supabase'} with live Realtime sync`
+                  : 'Copy & run this SQL script in your Supabase SQL Editor to create all tables, RLS & Realtime'}
               </p>
             </div>
           </div>
@@ -89,14 +97,25 @@ export const SupabaseSchemaModal: React.FC<SupabaseSchemaModalProps> = ({
         </div>
 
         <div className="overflow-y-auto p-6">
-          <div className="mb-4 rounded-md border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
-            <strong>Demonstration Notice:</strong> In this stage, all changes operate on realistic
-            sample student data in the browser and are not permanently stored in a remote cloud
-            database yet. Run the SQL script below in your Supabase SQL Editor to provision the
-            tables, Row-Level Security policies (<code className="font-mono">institution_id</code>{' '}
-            isolation), <code className="font-mono">pgcrypto</code> password verification RPC, and{' '}
-            <code className="font-mono">supabase_realtime</code> publications.
-          </div>
+          {supabaseStatus === 'connected' ? (
+            <div className="mb-4 rounded-md border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-xs text-emerald-900">
+              <strong>Supabase Connected:</strong> Live data and Realtime sync are active against{' '}
+              <code className="font-mono">{configuredSupabaseUrl}</code>.
+            </div>
+          ) : supabaseStatus === 'error' ? (
+            <div className="mb-4 rounded-md border border-red-200 bg-red-50/80 px-4 py-3 text-xs text-red-900">
+              <strong>Supabase Connection Error:</strong> {supabaseError || 'Unable to query tables.'}{' '}
+              Paste and run the SQL script below in your Supabase <strong>SQL Editor</strong>, then
+              refresh the page.
+            </div>
+          ) : (
+            <div className="mb-4 rounded-md border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
+              <strong>Setup Steps:</strong> (1) Copy and run the SQL script below in your Supabase{' '}
+              <strong>SQL Editor</strong>. (2) Set <code className="font-mono">VITE_SUPABASE_URL</code>{' '}
+              and <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in{' '}
+              <code className="font-mono">.env.local</code>, then restart the dev server.
+            </div>
+          )}
 
           <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100">
             <code>{SUPABASE_POSTGRES_SCHEMA_SQL}</code>

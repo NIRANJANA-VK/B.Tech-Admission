@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Archive,
@@ -52,6 +52,21 @@ import {
   TiltCard3D,
 } from './components/Motion3D';
 import { loadFromStorage, saveToStorage } from './utils/storage';
+import { isSupabaseConfigured } from './lib/supabase';
+import {
+  loadWorkspaceFromSupabase,
+  subscribeToInstitutionRealtime,
+  syncArchiveAndStartNewSession,
+  syncCreateInstitution,
+  syncDeleteStudent,
+  syncMarkMessagesRead,
+  syncSendMessage,
+  syncUpdatePortalPassword,
+  syncUpsertStudent,
+  syncUpsertStudents,
+} from './services/supabaseSync';
+
+export type SupabaseConnectionStatus = 'unconfigured' | 'connecting' | 'connected' | 'error';
 
 export default function App() {
   // Multi-Institution Workspaces (persisted in localStorage)
@@ -131,6 +146,61 @@ export default function App() {
     saveToStorage('unlockedPortalsByInst', unlockedPortalsByInst);
   }, [unlockedPortalsByInst]);
 
+  // Supabase connection state & live hydration + realtime subscriptions
+  const [supabaseStatus, setSupabaseStatus] = useState<SupabaseConnectionStatus>(
+    isSupabaseConfigured ? 'connecting' : 'unconfigured'
+  );
+  const [supabaseError, setSupabaseError] = useState<string>('');
+  const studentSyncTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  const runSupabaseSync = (fn: () => Promise<void>) => {
+    if (!isSupabaseConfigured) return;
+    fn().catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Supabase sync failed';
+      setSupabaseStatus('error');
+      setSupabaseError(msg);
+    });
+  };
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setSupabaseStatus('unconfigured');
+      return;
+    }
+
+    let cancelled = false;
+    setSupabaseStatus('connecting');
+    setSupabaseError('');
+
+    loadWorkspaceFromSupabase()
+      .then((loaded) => {
+        if (cancelled) return;
+        setInstitutions(loaded.institutions);
+        setStudentsByInst(loaded.studentsByInst);
+        setMessagesByInst(loaded.messagesByInst);
+        setArchivesByInst(loaded.archivesByInst);
+        setActiveInstitutionId((prev) =>
+          loaded.institutions.some((i) => i.id === prev)
+            ? prev
+            : loaded.institutions[0]?.id || prev
+        );
+        setSupabaseStatus('connected');
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Unable to query Supabase tables. Run the SQL schema first.';
+        setSupabaseStatus('error');
+        setSupabaseError(msg);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Read-only Archive Viewing Mode (null = live active session)
   const [activeArchiveViewId, setActiveArchiveViewId] = useState<string | null>(null);
 
@@ -160,6 +230,46 @@ export default function App() {
       institutions.find((inst) => inst.id === activeInstitutionId) || institutions[0],
     [institutions, activeInstitutionId]
   );
+
+  // Subscribe to Supabase Realtime updates for the active institution
+  useEffect(() => {
+    if (!isSupabaseConfigured || supabaseStatus !== 'connected') return;
+
+    return subscribeToInstitutionRealtime(activeInstitution.id, {
+      onStudentUpsert: (incoming) => {
+        setStudentsByInst((prev) => {
+          const list = prev[activeInstitution.id] || [];
+          const exists = list.some((s) => s.id === incoming.id);
+          return {
+            ...prev,
+            [activeInstitution.id]: exists
+              ? list.map((s) => (s.id === incoming.id ? incoming : s))
+              : [incoming, ...list],
+          };
+        });
+      },
+      onStudentDelete: (deletedId) => {
+        setStudentsByInst((prev) => ({
+          ...prev,
+          [activeInstitution.id]: (prev[activeInstitution.id] || []).filter(
+            (s) => s.id !== deletedId
+          ),
+        }));
+      },
+      onMessageUpsert: (incomingMsg) => {
+        setMessagesByInst((prev) => {
+          const list = prev[activeInstitution.id] || [];
+          const exists = list.some((m) => m.id === incomingMsg.id);
+          return {
+            ...prev,
+            [activeInstitution.id]: exists
+              ? list.map((m) => (m.id === incomingMsg.id ? incomingMsg : m))
+              : [incomingMsg, ...list],
+          };
+        });
+      },
+    });
+  }, [activeInstitution.id, supabaseStatus]);
 
   const liveStudents = useMemo(
     () => studentsByInst[activeInstitution.id] || [],
@@ -213,16 +323,19 @@ export default function App() {
     newInst: InstitutionWorkspace,
     populateSampleData: boolean
   ) => {
+    const initialStudents = populateSampleData
+      ? generateSeedStudentsForInstitution(newInst.id, newInst.activeSessionYear, true)
+      : [];
+    const initialMessages = generateInitialMessages(newInst.id);
+
     setInstitutions((prev) => [...prev, newInst]);
     setStudentsByInst((prev) => ({
       ...prev,
-      [newInst.id]: populateSampleData
-        ? generateSeedStudentsForInstitution(newInst.id, newInst.activeSessionYear, true)
-        : [],
+      [newInst.id]: initialStudents,
     }));
     setMessagesByInst((prev) => ({
       ...prev,
-      [newInst.id]: generateInitialMessages(newInst.id),
+      [newInst.id]: initialMessages,
     }));
     setArchivesByInst((prev) => ({
       ...prev,
@@ -234,10 +347,13 @@ export default function App() {
     }));
     setActiveInstitutionId(newInst.id);
     setActiveArchiveViewId(null);
+
+    runSupabaseSync(() => syncCreateInstitution(newInst, initialStudents, initialMessages));
   };
 
   // Handlers for Portal Authentication & Password Management
   const handleUpdatePassword = (portalId: PortalId, newPasswordHash: string) => {
+    const lastChangedAt = new Date().toISOString();
     setInstitutions((prev) =>
       prev.map((inst) => {
         if (inst.id !== activeInstitution.id) return inst;
@@ -248,11 +364,15 @@ export default function App() {
             [portalId]: {
               ...inst.credentials[portalId],
               passwordHash: newPasswordHash,
-              lastChangedAt: new Date().toISOString(),
+              lastChangedAt,
             },
           },
         };
       })
+    );
+
+    runSupabaseSync(() =>
+      syncUpdatePortalPassword(activeInstitution.id, portalId, newPasswordHash, lastChangedAt)
     );
   };
 
@@ -321,47 +441,87 @@ export default function App() {
       ...prev,
       [activeInstitution.id]: [newRecord, ...(prev[activeInstitution.id] || [])],
     }));
+
+    runSupabaseSync(() => syncUpsertStudent(newRecord));
   };
 
   const handleUpdateStudentField = (
     studentId: string,
     updates: Partial<StudentRecord>
   ) => {
-    setStudentsByInst((prev) => ({
-      ...prev,
-      [activeInstitution.id]: (prev[activeInstitution.id] || []).map((stu) =>
-        stu.id === studentId ? { ...stu, ...updates } : stu
-      ),
-    }));
+    let updatedRecord: StudentRecord | null = null;
+    setStudentsByInst((prev) => {
+      const nextList = (prev[activeInstitution.id] || []).map((stu) => {
+        if (stu.id !== studentId) return stu;
+        updatedRecord = { ...stu, ...updates };
+        return updatedRecord;
+      });
+      return {
+        ...prev,
+        [activeInstitution.id]: nextList,
+      };
+    });
+
+    if (isSupabaseConfigured) {
+      const existingTimer = studentSyncTimersRef.current.get(studentId);
+      if (existingTimer) clearTimeout(existingTimer);
+      const timer = setTimeout(() => {
+        studentSyncTimersRef.current.delete(studentId);
+        if (updatedRecord) {
+          runSupabaseSync(() => syncUpsertStudent(updatedRecord!));
+        }
+      }, 350);
+      studentSyncTimersRef.current.set(studentId, timer);
+    }
   };
 
   const handleDeleteStudent = (studentId: string) => {
+    const existingTimer = studentSyncTimersRef.current.get(studentId);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      studentSyncTimersRef.current.delete(studentId);
+    }
+
     setStudentsByInst((prev) => ({
       ...prev,
       [activeInstitution.id]: (prev[activeInstitution.id] || []).filter(
         (stu) => stu.id !== studentId
       ),
     }));
+
+    runSupabaseSync(() => syncDeleteStudent(studentId));
   };
 
   const handleFillSampleAcademicMarksForBranch = (department: DepartmentCode) => {
-    setStudentsByInst((prev) => ({
-      ...prev,
-      [activeInstitution.id]: fillSampleAcademicDataForDepartment(
+    let updatedBranchRecords: StudentRecord[] = [];
+    setStudentsByInst((prev) => {
+      const nextAll = fillSampleAcademicDataForDepartment(
         prev[activeInstitution.id] || [],
         department
-      ),
-    }));
+      );
+      updatedBranchRecords = nextAll.filter((s) => s.department === department);
+      return {
+        ...prev,
+        [activeInstitution.id]: nextAll,
+      };
+    });
+    runSupabaseSync(() => syncUpsertStudents(updatedBranchRecords));
   };
 
   const handleClearAcademicMarksForBranch = (department: DepartmentCode) => {
-    setStudentsByInst((prev) => ({
-      ...prev,
-      [activeInstitution.id]: clearAcademicDataForDepartment(
+    let updatedBranchRecords: StudentRecord[] = [];
+    setStudentsByInst((prev) => {
+      const nextAll = clearAcademicDataForDepartment(
         prev[activeInstitution.id] || [],
         department
-      ),
-    }));
+      );
+      updatedBranchRecords = nextAll.filter((s) => s.department === department);
+      return {
+        ...prev,
+        [activeInstitution.id]: nextAll,
+      };
+    });
+    runSupabaseSync(() => syncUpsertStudents(updatedBranchRecords));
   };
 
   // Handlers for Internal Admin Messaging
@@ -388,15 +548,28 @@ export default function App() {
       ...prev,
       [activeInstitution.id]: [newMsg, ...(prev[activeInstitution.id] || [])],
     }));
+
+    runSupabaseSync(() => syncSendMessage(newMsg));
   };
 
   const handleMarkAllReadForPortal = (portal: PortalId) => {
-    setMessagesByInst((prev) => ({
-      ...prev,
-      [activeInstitution.id]: (prev[activeInstitution.id] || []).map((m) =>
-        m.readBy.includes(portal) ? m : { ...m, readBy: [...m.readBy, portal] }
-      ),
-    }));
+    let changedMessages: AdminMessage[] = [];
+    setMessagesByInst((prev) => {
+      const nextList = (prev[activeInstitution.id] || []).map((m) => {
+        if (m.readBy.includes(portal)) return m;
+        const updated = { ...m, readBy: [...m.readBy, portal] };
+        changedMessages.push(updated);
+        return updated;
+      });
+      return {
+        ...prev,
+        [activeInstitution.id]: nextList,
+      };
+    });
+
+    if (changedMessages.length > 0) {
+      runSupabaseSync(() => syncMarkMessagesRead(changedMessages));
+    }
   };
 
   // Handlers for Archive & Start New Session
@@ -444,18 +617,25 @@ export default function App() {
     );
 
     setActiveArchiveViewId(null);
+
+    runSupabaseSync(() =>
+      syncArchiveAndStartNewSession(newArchive, activeInstitution.id, nextSessionYear)
+    );
   };
 
   const handleRestoreDemoSampleData = () => {
+    const restored = generateSeedStudentsForInstitution(
+      activeInstitution.id,
+      activeInstitution.activeSessionYear,
+      true
+    );
     setStudentsByInst((prev) => ({
       ...prev,
-      [activeInstitution.id]: generateSeedStudentsForInstitution(
-        activeInstitution.id,
-        activeInstitution.activeSessionYear,
-        true
-      ),
+      [activeInstitution.id]: restored,
     }));
     setActiveArchiveViewId(null);
+
+    runSupabaseSync(() => syncUpsertStudents(restored));
   };
 
   const openDrillDown = (title: string, subtitle: string, students: StudentRecord[]) => {
@@ -883,14 +1063,34 @@ export default function App() {
             )}
           </PortalTransition3D>
 
-          {/* Footer with Explicit Sample Data & Browser Persistence Note */}
+          {/* Footer with Explicit Sync Status */}
           <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 text-xs text-slate-500">
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <span>AcadMetrix Multi-Institution B.Tech Admission &amp; Analytics Platform</span>
-              <span className="mx-2">·</span>
-              <span>
-                Browser LocalStorage Sync Active (ready for Supabase PostgreSQL &amp; RLS connection)
-              </span>
+              <span>·</span>
+              {supabaseStatus === 'connected' ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Supabase Connected &amp; Realtime Sync Active
+                </span>
+              ) : supabaseStatus === 'connecting' ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-medium text-[#1E3A8A]">
+                  Connecting to Supabase...
+                </span>
+              ) : supabaseStatus === 'error' ? (
+                <button
+                  type="button"
+                  onClick={() => setIsSchemaModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 font-medium text-red-700 hover:bg-red-100"
+                >
+                  Supabase Setup Needed (Click to View SQL &amp; Status)
+                </button>
+              ) : (
+                <span>
+                  LocalStorage Mode (Add <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>{' '}
+                  in <code className="font-mono">.env.local</code> for Supabase)
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-4">
               <button
@@ -964,6 +1164,8 @@ export default function App() {
       <SupabaseSchemaModal
         isOpen={isSchemaModalOpen}
         onClose={() => setIsSchemaModalOpen(false)}
+        supabaseStatus={supabaseStatus}
+        supabaseError={supabaseError}
       />
     </div>
   );
