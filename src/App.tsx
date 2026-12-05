@@ -77,6 +77,20 @@ import {
 
 export type SupabaseConnectionStatus = 'unconfigured' | 'connecting' | 'connected' | 'error';
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'message' in err &&
+    typeof (err as { message: unknown }).message === 'string' &&
+    (err as { message: string }).message
+  ) {
+    return (err as { message: string }).message;
+  }
+  return fallback;
+}
+
 const PLACEHOLDER_INSTITUTION: InstitutionWorkspace = {
   id: 'setup-pending',
   collegeName: 'No Institution Configured Yet',
@@ -135,7 +149,7 @@ export default function App() {
     await Promise.all(
       entries.map(([studentId, updates]) =>
         updateStudentInSupabase(studentId, updates).catch((err) => {
-          setSyncError(err instanceof Error ? err.message : 'Failed to save student changes.');
+          setSyncError(getErrorMessage(err, 'Failed to save student changes.'));
         })
       )
     );
@@ -199,7 +213,7 @@ export default function App() {
       } catch (err) {
         if (!cancelled) {
           setSyncError(
-            err instanceof Error ? err.message : 'Failed to connect to Supabase.'
+            getErrorMessage(err, 'Failed to connect to Supabase.')
           );
         }
       } finally {
@@ -488,7 +502,7 @@ export default function App() {
         return { ...prev, [activeInstitution.id]: [created, ...list] };
       });
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Failed to add student.');
+      setSyncError(getErrorMessage(err, 'Failed to add student.'));
     }
   };
 
@@ -518,7 +532,7 @@ export default function App() {
       if (!merged) return;
       updateStudentInSupabase(studentId, merged).catch((err) => {
         setSyncError(
-          err instanceof Error ? err.message : 'Failed to save student changes.'
+          getErrorMessage(err, 'Failed to save student changes.')
         );
       });
     }, 350);
@@ -541,7 +555,7 @@ export default function App() {
       }));
     } catch (err) {
       setSyncError(
-        err instanceof Error ? err.message : 'Failed to delete student record.'
+        getErrorMessage(err, 'Failed to delete student record.')
       );
     }
   };
@@ -579,7 +593,7 @@ export default function App() {
       );
     } catch (err) {
       setSyncError(
-        err instanceof Error ? err.message : 'Failed to auto-fill sample marks.'
+        getErrorMessage(err, 'Failed to auto-fill sample marks.')
       );
     }
   };
@@ -617,7 +631,7 @@ export default function App() {
       );
     } catch (err) {
       setSyncError(
-        err instanceof Error ? err.message : 'Failed to clear branch marks.'
+        getErrorMessage(err, 'Failed to clear branch marks.')
       );
     }
   };
@@ -647,7 +661,7 @@ export default function App() {
         return { ...prev, [activeInstitution.id]: [created, ...list] };
       });
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Failed to send message.');
+      setSyncError(getErrorMessage(err, 'Failed to send message.'));
     }
   };
 
@@ -664,7 +678,7 @@ export default function App() {
       await markMessagesReadInSupabase(portal, list);
     } catch (err) {
       setSyncError(
-        err instanceof Error ? err.message : 'Failed to mark messages as read.'
+        getErrorMessage(err, 'Failed to mark messages as read.')
       );
     }
   };
@@ -715,9 +729,10 @@ export default function App() {
       setActiveArchiveViewId(null);
     } catch (err) {
       setSyncError(
-        err instanceof Error
-          ? err.message
-          : 'Only this institution’s DASHBOARD Super Admin can archive sessions.'
+        getErrorMessage(
+          err,
+          'Only this institution’s DASHBOARD Super Admin can archive sessions.'
+        )
       );
     }
   };
@@ -737,7 +752,7 @@ export default function App() {
       setActiveArchiveViewId(null);
     } catch (err) {
       setSyncError(
-        err instanceof Error ? err.message : 'Failed to restore demo sample data.'
+        getErrorMessage(err, 'Failed to restore demo sample data.')
       );
     }
   };

@@ -266,6 +266,78 @@ export async function fetchInstitutionWorkspaceData(institutionId: string): Prom
   };
 }
 
+async function provisionMigratedInstitutionMembers(
+  institution: InstitutionWorkspace
+): Promise<void> {
+  await supabase.auth.signOut();
+
+  const dashUsername =
+    institution.credentials.DASHBOARD.username || 'dashboard_admin';
+  const dashEmail = buildPortalAuthEmail(dashUsername, institution.collegeCode);
+
+  const { error: dashErr } = await supabase.auth.signUp({
+    email: dashEmail,
+    password: 'Admin@2026',
+  });
+  if (dashErr) {
+    throw new Error(
+      dashErr.message || 'Failed to initialize DASHBOARD Super Admin account.'
+    );
+  }
+
+  const { error: claimErr } = await supabase.rpc(
+    'claim_uninitialized_institution',
+    {
+      p_institution_id: institution.id,
+      p_dashboard_username: dashUsername,
+    }
+  );
+  if (claimErr) {
+    await supabase.auth.signOut();
+    throw new Error(
+      claimErr.message || 'Failed to claim migrated institution.'
+    );
+  }
+
+  const otherPortals = ALL_PORTALS.filter((p) => p.id !== 'DASHBOARD');
+  const ephemeral = createEphemeralSupabaseClient();
+  const memberInserts: Array<{
+    user_id: string;
+    institution_id: string;
+    portal: PortalId;
+    username: string;
+  }> = [];
+
+  for (const portal of otherPortals) {
+    const uname = `${portal.id.toLowerCase()}_admin`;
+    const email = buildPortalAuthEmail(uname, institution.collegeCode);
+    const { data: pData, error: pErr } = await ephemeral.auth.signUp({
+      email,
+      password: 'Admin@2026',
+    });
+    if (pErr || !pData.user) {
+      throw new Error(
+        pErr?.message || `Failed to create ${portal.id} Auth account.`
+      );
+    }
+    memberInserts.push({
+      user_id: pData.user.id,
+      institution_id: institution.id,
+      portal: portal.id,
+      username: uname,
+    });
+  }
+
+  const { error: membersErr } = await supabase
+    .from('institution_members')
+    .insert(memberInserts);
+  if (membersErr) {
+    throw new Error(
+      membersErr.message || 'Failed to map portal accounts to institution.'
+    );
+  }
+}
+
 export async function signInToPortal(
   institution: InstitutionWorkspace,
   targetPortal: PortalId,
@@ -273,10 +345,31 @@ export async function signInToPortal(
   password: string
 ): Promise<InstitutionMemberRow> {
   const email = buildPortalAuthEmail(username, institution.collegeCode);
-  const { data, error } = await supabase.auth.signInWithPassword({
+  let { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
+
+  // If this institution was migrated from legacy data (0 Auth members yet) and user logs in with default Admin@2026,
+  // provision its 9 real Supabase Auth accounts once and claim it under strict institution-level RLS.
+  if (error && password === 'Admin@2026') {
+    const { data: isInit } = await supabase.rpc('is_institution_initialized', {
+      p_institution_id: institution.id,
+    });
+    if (isInit === false) {
+      await provisionMigratedInstitutionMembers(institution);
+      if (targetPortal !== 'DASHBOARD') {
+        await supabase.auth.signOut();
+      }
+      const retry = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      data = retry.data;
+      error = retry.error;
+    }
+  }
+
   if (error) {
     throw new Error(error.message || 'Invalid portal username or password.');
   }
