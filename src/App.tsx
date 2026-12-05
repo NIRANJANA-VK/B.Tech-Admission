@@ -51,7 +51,7 @@ import {
   PortalTransition3D,
   TiltCard3D,
 } from './components/Motion3D';
-import { supabase } from './lib/supabase';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   AdminMessageRow,
   InstitutionMemberRow,
@@ -75,6 +75,8 @@ import {
   updateStudentInSupabase,
 } from './lib/supabaseService';
 
+export type SupabaseConnectionStatus = 'unconfigured' | 'connecting' | 'connected' | 'error';
+
 const PLACEHOLDER_INSTITUTION: InstitutionWorkspace = {
   id: 'setup-pending',
   collegeName: 'No Institution Configured Yet',
@@ -92,6 +94,15 @@ export default function App() {
   const [authMember, setAuthMember] = useState<InstitutionMemberRow | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isBooting, setIsBooting] = useState<boolean>(true);
+
+  const supabaseStatus: SupabaseConnectionStatus = !isSupabaseConfigured
+    ? 'unconfigured'
+    : isBooting
+    ? 'connecting'
+    : syncError
+    ? 'error'
+    : 'connected';
+  const supabaseError = syncError || '';
 
   // Student Records scoped by institutionId (loaded strictly for authenticated institution via RLS)
   const [studentsByInst, setStudentsByInst] = useState<Record<string, StudentRecord[]>>({});
@@ -1175,14 +1186,34 @@ export default function App() {
             )}
           </PortalTransition3D>
 
-          {/* Footer with Explicit Sample Data & Browser Persistence Note */}
+          {/* Footer with Explicit Sync Status */}
           <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 text-xs text-slate-500">
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <span>AcadMetrix Multi-Institution B.Tech Admission &amp; Analytics Platform</span>
-              <span className="mx-2">·</span>
-              <span>
-                Supabase PostgreSQL, Auth, Realtime &amp; Institution-Level RLS Active
-              </span>
+              <span>·</span>
+              {supabaseStatus === 'connected' ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Supabase Connected &amp; Institution-Level RLS Active
+                </span>
+              ) : supabaseStatus === 'connecting' ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-medium text-[#1E3A8A]">
+                  Connecting to Supabase...
+                </span>
+              ) : supabaseStatus === 'error' ? (
+                <button
+                  type="button"
+                  onClick={() => setIsSchemaModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 font-medium text-red-700 hover:bg-red-100"
+                >
+                  Supabase Setup Needed (Click to View SQL &amp; Status)
+                </button>
+              ) : (
+                <span>
+                  LocalStorage Mode (Add <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>{' '}
+                  in <code className="font-mono">.env.local</code> for Supabase)
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-4">
               <button
@@ -1256,6 +1287,8 @@ export default function App() {
       <SupabaseSchemaModal
         isOpen={isSchemaModalOpen}
         onClose={() => setIsSchemaModalOpen(false)}
+        supabaseStatus={supabaseStatus}
+        supabaseError={supabaseError}
       />
     </div>
   );
