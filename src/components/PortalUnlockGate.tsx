@@ -2,27 +2,33 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { KeyRound, Lock, ShieldCheck, Unlock } from 'lucide-react';
 import { ALL_PORTALS, PortalCredential, PortalId } from '../types/admission';
-import { verifyPassword } from '../data/seedData';
 import { TiltCard3D } from './Motion3D';
 
 interface PortalUnlockGateProps {
   portalId: PortalId;
   credential: PortalCredential;
   collegeName: string;
-  onUnlockSuccess: (portalId: PortalId) => void;
-  onUnlockAllForDemo: () => void;
+  hasInstitutions?: boolean;
+  onUnlockSuccess: (
+    portalId: PortalId,
+    username: string,
+    password: string
+  ) => Promise<void> | void;
+  onUnlockAllForDemo: () => Promise<void> | void;
 }
 
 export const PortalUnlockGate: React.FC<PortalUnlockGateProps> = ({
   portalId,
   credential,
   collegeName,
+  hasInstitutions = true,
   onUnlockSuccess,
   onUnlockAllForDemo,
 }) => {
   const [username, setUsername] = useState(credential.username);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Keep username synced when user switches between EC, EEE, MECH, CE, CSE, CSDS, CSBS, ADMISSION, DASHBOARD
   useEffect(() => {
@@ -33,21 +39,75 @@ export const PortalUnlockGate: React.FC<PortalUnlockGateProps> = ({
 
   const portalMeta = ALL_PORTALS.find((p) => p.id === portalId);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (username.trim().toLowerCase() !== credential.username.toLowerCase()) {
-      setError(`Invalid username for ${portalId} portal. Expected "${credential.username}".`);
+    if (!hasInstitutions) {
+      setError(
+        'No institutions exist in Supabase yet. Click "Switch Institution" in the top right and use the Setup Wizard to create your first college.'
+      );
       return;
     }
 
-    if (!verifyPassword(password, credential.passwordHash)) {
-      setError('Invalid portal password. Default password is Admin@2026.');
+    setIsSubmitting(true);
+    try {
+      await onUnlockSuccess(portalId, username.trim(), password);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Authentication failed. Check your portal username and password.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOneClickDemo = async () => {
+    setError('');
+    if (!hasInstitutions) {
+      setError(
+        'No institutions exist in Supabase yet. Click "Switch Institution" in the top right and use the Setup Wizard to create your first college.'
+      );
       return;
     }
+    setUsername(credential.username);
+    setPassword('Admin@2026');
+    setIsSubmitting(true);
+    try {
+      await onUnlockSuccess(portalId, credential.username, 'Admin@2026');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Default demo login failed. Enter the current password for this portal.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-    onUnlockSuccess(portalId);
+  const handleUnlockAll = async () => {
+    setError('');
+    if (!hasInstitutions) {
+      setError(
+        'No institutions exist in Supabase yet. Click "Switch Institution" in the top right and use the Setup Wizard to create your first college.'
+      );
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await onUnlockAllForDemo();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not unlock institution portals with default Super Admin credentials.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -127,12 +187,13 @@ export const PortalUnlockGate: React.FC<PortalUnlockGateProps> = ({
 
           <motion.button
             type="submit"
+            disabled={isSubmitting}
             whileHover={{ y: -1.5 }}
             whileTap={{ y: 1, scale: 0.99 }}
-            className="btn-3d flex w-full items-center justify-center gap-2 rounded-md bg-[#1E3A8A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-900"
+            className="btn-3d flex w-full items-center justify-center gap-2 rounded-md bg-[#1E3A8A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
           >
             <Unlock className="h-4 w-4" />
-            Login to {portalId} Admin Portal
+            {isSubmitting ? `Signing in to ${portalId}...` : `Login to ${portalId} Admin Portal`}
           </motion.button>
         </form>
 
@@ -149,23 +210,21 @@ export const PortalUnlockGate: React.FC<PortalUnlockGateProps> = ({
           <div className="flex gap-2">
             <motion.button
               type="button"
+              disabled={isSubmitting}
               whileHover={{ y: -1.5 }}
               whileTap={{ scale: 0.985 }}
-              onClick={() => {
-                setUsername(credential.username);
-                setPassword('Admin@2026');
-                onUnlockSuccess(portalId);
-              }}
-              className="flex-1 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-[0_2px_0_0_rgba(203,213,225,0.7)] hover:bg-slate-100"
+              onClick={handleOneClickDemo}
+              className="flex-1 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-[0_2px_0_0_rgba(203,213,225,0.7)] hover:bg-slate-100 disabled:opacity-60"
             >
               One-Click Login as {credential.username}
             </motion.button>
             <motion.button
               type="button"
+              disabled={isSubmitting}
               whileHover={{ y: -1.5 }}
               whileTap={{ scale: 0.985 }}
-              onClick={onUnlockAllForDemo}
-              className="flex items-center justify-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/80 px-3 py-2 text-xs font-medium text-[#1E3A8A] shadow-[0_2px_0_0_rgba(191,219,254,0.85)] hover:bg-blue-100/80"
+              onClick={handleUnlockAll}
+              className="flex items-center justify-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/80 px-3 py-2 text-xs font-medium text-[#1E3A8A] shadow-[0_2px_0_0_rgba(191,219,254,0.85)] hover:bg-blue-100/80 disabled:opacity-60"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               Unlock All 9 Portals

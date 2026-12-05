@@ -1,13 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Building2, Check, KeyRound, Plus, ShieldCheck, X } from 'lucide-react';
 import {
   ALL_PORTALS,
   InstitutionWorkspace,
-  PortalCredential,
   PortalId,
 } from '../types/admission';
-import { hashPassword } from '../data/seedData';
 import { Modal3D } from './Motion3D';
+
+export interface CreateInstitutionPayload {
+  collegeName: string;
+  collegeCode: string;
+  city: string;
+  sessionYear: string;
+  portalCreds: Record<PortalId, { username: string; password: string }>;
+  populateSample: boolean;
+}
 
 interface InstitutionSetupModalProps {
   isOpen: boolean;
@@ -15,10 +22,7 @@ interface InstitutionSetupModalProps {
   institutions: InstitutionWorkspace[];
   activeInstitutionId: string;
   onSelectInstitution: (institutionId: string) => void;
-  onCreateInstitution: (
-    newInst: InstitutionWorkspace,
-    populateSampleData: boolean
-  ) => void;
+  onCreateInstitution: (payload: CreateInstitutionPayload) => Promise<void> | void;
 }
 
 export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
@@ -29,7 +33,9 @@ export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
   onSelectInstitution,
   onCreateInstitution,
 }) => {
-  const [mode, setMode] = useState<'switch' | 'wizard'>('switch');
+  const [mode, setMode] = useState<'switch' | 'wizard'>(
+    institutions.length === 0 ? 'wizard' : 'switch'
+  );
   const [collegeName, setCollegeName] = useState('');
   const [collegeCode, setCollegeCode] = useState('');
   const [city, setCity] = useState('');
@@ -49,6 +55,13 @@ export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
     return map;
   });
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && institutions.length === 0) {
+      setMode('wizard');
+    }
+  }, [isOpen, institutions.length]);
 
   const handleApplyMasterPassword = (pw: string) => {
     setMasterPassword(pw);
@@ -61,7 +74,7 @@ export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
     });
   };
 
-  const handleWizardSubmit = (e: React.FormEvent) => {
+  const handleWizardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!collegeName.trim()) {
       setError('Please enter the College / Institution Name.');
@@ -77,32 +90,36 @@ export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
         setError(`Username and password required for ${p.label} portal.`);
         return;
       }
+      if (customPortalCreds[p.id].password.trim().length < 6) {
+        setError(`Password for ${p.label} portal must be at least 6 characters (Supabase Auth requirement).`);
+        return;
+      }
     }
 
-    const now = new Date().toISOString();
-    const credentials = {} as Record<PortalId, PortalCredential>;
-    for (const p of ALL_PORTALS) {
-      credentials[p.id] = {
-        portalId: p.id,
-        username: customPortalCreds[p.id].username.trim(),
-        passwordHash: hashPassword(customPortalCreds[p.id].password.trim()),
-        lastChangedAt: now,
-      };
-    }
-
-    const newInst: InstitutionWorkspace = {
-      id: `inst-${Date.now()}`,
-      collegeName: collegeName.trim(),
-      collegeCode: collegeCode.trim().toUpperCase(),
-      city: city.trim() || 'Kerala, India',
-      activeSessionYear: sessionYear.trim() || '2026-27',
-      createdAt: now,
-      credentials,
-    };
-
-    onCreateInstitution(newInst, populateSample);
     setError('');
-    onClose();
+    setIsSubmitting(true);
+    try {
+      await onCreateInstitution({
+        collegeName: collegeName.trim(),
+        collegeCode: collegeCode.trim().toUpperCase(),
+        city: city.trim() || 'Kerala, India',
+        sessionYear: sessionYear.trim() || '2026-27',
+        portalCreds: customPortalCreds,
+        populateSample,
+      });
+      setCollegeName('');
+      setCollegeCode('');
+      setCity('');
+      onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to create institution in Supabase.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -411,10 +428,13 @@ export const InstitutionSetupModal: React.FC<InstitutionSetupModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 rounded-md bg-[#1E3A8A] px-4 py-2 text-xs font-medium text-white hover:bg-blue-900"
+                  disabled={isSubmitting}
+                  className="flex items-center gap-1.5 rounded-md bg-[#1E3A8A] px-4 py-2 text-xs font-medium text-white hover:bg-blue-900 disabled:opacity-60"
                 >
                   <ShieldCheck className="h-4 w-4" />
-                  Initialize Institution & 9 Portals
+                  {isSubmitting
+                    ? 'Provisioning Institution & 9 Auth Portals...'
+                    : 'Initialize Institution & 9 Portals'}
                 </button>
               </div>
             </form>

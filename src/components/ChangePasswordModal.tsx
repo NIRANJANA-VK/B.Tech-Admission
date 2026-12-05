@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, KeyRound, Lock, X } from 'lucide-react';
 import { PortalCredential, PortalId } from '../types/admission';
-import { hashPassword, verifyPassword } from '../data/seedData';
 import { Modal3D } from './Motion3D';
 
 interface ChangePasswordModalProps {
@@ -10,7 +9,11 @@ interface ChangePasswordModalProps {
   portalId: PortalId;
   credential: PortalCredential;
   collegeName: string;
-  onUpdatePassword: (portalId: PortalId, newPasswordHash: string) => void;
+  onUpdatePassword: (
+    portalId: PortalId,
+    oldPassword: string,
+    newPassword: string
+  ) => Promise<void> | void;
 }
 
 export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
@@ -26,19 +29,15 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
 
     if (!oldPassword.trim()) {
       setError('Please enter your current (old) password.');
-      return;
-    }
-
-    if (!verifyPassword(oldPassword, credential.passwordHash)) {
-      setError('Old password verification failed. Default demo password is Admin@2026.');
       return;
     }
 
@@ -52,12 +51,20 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       return;
     }
 
-    const newHash = hashPassword(newPassword.trim());
-    onUpdatePassword(portalId, newHash);
-    setSuccessMsg(`Password for ${portalId} portal updated and hashed.`);
-    setOldPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
+    setIsSubmitting(true);
+    try {
+      await onUpdatePassword(portalId, oldPassword, newPassword.trim());
+      setSuccessMsg(`Password for ${portalId} portal updated in Supabase Auth.`);
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Old password verification failed.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -177,10 +184,11 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 rounded-md bg-[#1E3A8A] px-4 py-2 text-xs font-medium text-white hover:bg-blue-900"
+              disabled={isSubmitting}
+              className="flex items-center gap-1.5 rounded-md bg-[#1E3A8A] px-4 py-2 text-xs font-medium text-white hover:bg-blue-900 disabled:opacity-60"
             >
               <Lock className="h-3.5 w-3.5" />
-              Verify & Save Password
+              {isSubmitting ? 'Updating...' : 'Verify & Save Password'}
             </button>
           </div>
         </form>
